@@ -4414,6 +4414,7 @@ server4_0_setxattr(rpcsvc_request_t *req)
         goto out;
     }
 
+#if 0
     /* Let the namespace setting can happen only from special mounts, this
        should prevent all mounts creating fake namespace. */
     if ((frame->root->pid >= 0) &&
@@ -4424,6 +4425,7 @@ server4_0_setxattr(rpcsvc_request_t *req)
         SERVER_REQ_SET_ERROR(req, ret);
         goto out;
     }
+#endif
 
     ret = 0;
     resolve_and_resume(frame, server4_setxattr_resume);
