@@ -421,6 +421,9 @@ glfs_lresolve(struct glfs *fs, xlator_t *subvol, const char *path, loc_t *loc,
 fd_t *
 glfs_resolve_fd(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd);
 
+int
+glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd, const char *basename, loc_t *loc);
+
 fd_t *
 __glfs_migrate_fd(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd);
 

@@ -910,6 +910,48 @@ glfs_resolve_fd(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd)
     return fd;
 }
 
+int
+__glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
+                      const char *basename, loc_t *loc)
+{
+    if (glfd->fd->inode->table->xl == subvol) {
+        /* plain filling of loc */
+        loc->parent = inode_ref(glfd->fd->inode);
+        loc->name = gf_strdup(basename);
+	/* TODO: add check */
+        return 1;
+    }
+
+    fd_t *fd = __glfs_migrate_fd(fs, subvol, glfd);
+    if (!fd)
+        return -1;
+
+    if (subvol == fs->active_subvol) {
+        fd_unref(glfd->fd);
+        glfd->fd = fd_ref(fd);
+        loc->parent = inode_ref(glfd->fd->inode);
+        loc->name = gf_strdup(basename);
+	/* TODO: add check */
+        return 2;
+    }
+
+    return -1;
+}
+
+int
+glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
+                    const char *basename, loc_t *loc)
+{
+    int ret = 0;
+    glfs_lock(fs, _gf_true);
+    {
+        ret = __glfs_resolve_fd_loc(fs, subvol, glfd, basename, loc);
+    }
+    glfs_unlock(fs);
+
+    return ret;
+}
+
 void
 __glfs_migrate_openfds(struct glfs *fs, xlator_t *subvol)
 {
