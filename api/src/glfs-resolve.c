@@ -910,6 +910,29 @@ glfs_resolve_fd(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd)
     return fd;
 }
 
+static int
+__glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
+                      const char *basename, loc_t *loc)
+{
+    struct iatt iatt = {0};
+    return priv_glfs_resolve_at(fs, subvol, glfd->fd->inode, basename, loc,
+                                &iatt, 1, 0);
+}
+
+int
+glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
+                    const char *basename, loc_t *loc)
+{
+    int ret = 0;
+    glfs_lock(fs, _gf_true);
+    {
+        ret = __glfs_resolve_fd_loc(fs, subvol, glfd, basename, loc);
+    }
+    glfs_unlock(fs);
+
+    return ret;
+}
+
 void
 __glfs_migrate_openfds(struct glfs *fs, xlator_t *subvol)
 {
