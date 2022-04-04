@@ -544,7 +544,6 @@ pub_glfs_openat(struct glfs_fd *pglfd, const char *path, int flags)
         goto out;
 
     ret = glfs_resolve_fd_loc(pglfd->fs, subvol, pglfd, path, &loc);
-
     if (ret < 0)
         goto out;
 

@@ -910,16 +910,39 @@ glfs_resolve_fd(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd)
     return fd;
 }
 
-int
+static inline void
+fill_loc(loc_t *loc, struct glfs_fd *glfd, const char *basename)
+{
+    char *path;
+    int ret;
+    loc->parent = inode_ref(glfd->fd->inode);
+    ret = inode_path(loc->parent, basename, &path);
+    if (ret <= 0) {
+        gf_log("glusterfs-fuse", GF_LOG_DEBUG, "inode_path failed for %s/%s",
+               (loc->parent) ? uuid_utoa(loc->parent->gfid) : "0", basename);
+        return;
+    }
+    loc->path = path;
+    if (loc->path) {
+        loc->name = strrchr(loc->path, '/');
+        if (loc->name)
+            loc->name++;
+        else
+            loc->name = "";
+    }
+
+    return;
+}
+
+static int
 __glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
                       const char *basename, loc_t *loc)
 {
     if (glfd->fd->inode->table->xl == subvol) {
         /* plain filling of loc */
-        loc->parent = inode_ref(glfd->fd->inode);
-        loc->name = gf_strdup(basename);
-	/* TODO: add check */
-        return 1;
+        /* TODO: add check */
+        fill_loc(loc, glfd, basename);
+        goto out;
     }
 
     fd_t *fd = __glfs_migrate_fd(fs, subvol, glfd);
@@ -929,10 +952,34 @@ __glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
     if (subvol == fs->active_subvol) {
         fd_unref(glfd->fd);
         glfd->fd = fd_ref(fd);
-        loc->parent = inode_ref(glfd->fd->inode);
-        loc->name = gf_strdup(basename);
-	/* TODO: add check */
-        return 2;
+        fill_loc(loc, glfd, basename);
+        /* TODO: add check */
+    }
+out:
+
+    if (loc->parent && !loc->inode) {
+        /* no details on the inode yet, do a lookup and figure out */
+        struct iatt iatt;
+        loc->inode = inode_new(loc->parent->table);
+        if (!loc->inode) {
+            // return ENOMEM;
+            return -2;
+        }
+        int ret = syncop_lookup(subvol, loc, &iatt, NULL, NULL, NULL);
+        DECODE_SYNCOP_ERR(ret);
+        if (ret) {
+            return -1;
+        }
+        inode_t *newinode = inode_link(loc->inode, 0, 0, &iatt);
+        if (newinode) {
+            if (newinode == loc->inode) {
+                uint64_t ctx_value = LOOKUP_NOT_NEEDED;
+                inode_ctx_set(newinode, THIS, &ctx_value);
+            }
+            inode_lookup(newinode);
+        } else {
+            return -1;
+        }
     }
 
     return -1;
