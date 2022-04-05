@@ -956,7 +956,6 @@ __glfs_resolve_fd_loc(struct glfs *fs, xlator_t *subvol, struct glfs_fd *glfd,
         /* TODO: add check */
     }
 out:
-
     if (loc->parent && !loc->inode) {
         /* no details on the inode yet, do a lookup and figure out */
         struct iatt iatt;
@@ -968,7 +967,7 @@ out:
         int ret = syncop_lookup(subvol, loc, &iatt, NULL, NULL, NULL);
         DECODE_SYNCOP_ERR(ret);
         if (ret) {
-            return -1;
+            return 0;
         }
         inode_t *newinode = inode_link(loc->inode, 0, 0, &iatt);
         if (newinode) {
@@ -982,7 +981,7 @@ out:
         }
     }
 
-    return -1;
+    return 0;
 }
 
 int

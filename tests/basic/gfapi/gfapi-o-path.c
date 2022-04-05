@@ -54,34 +54,29 @@ main(int argc, char *argv[])
     ret = glfs_set_volfile_server(fs, "tcp", hostname, 24007);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_set_volfile_server", ret, out);
 
-    ret = glfs_set_logging(fs, logfile, 7);
+    ret = glfs_set_logging(fs, logfile, 8);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_set_logging", ret, out);
 
     ret = glfs_init(fs);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_init", ret, out);
 
-    ret = glfs_mkdir(fs, dirname, 0755);
-    if (ret == -1) {
-        VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_mkdir", ret, out);
-    }
-
-    fd1 = glfs_creat(fs, filename, 0644, O_CREAT);
+    fd1 = glfs_creat(fs, filename, O_CREAT, 0644);
     if (fd1 == NULL) {
         ret = -1;
         VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_creat", ret, out);
     }
     glfs_close(fd1);
     
-    fd1 = glfs_open(fs, dirname, O_PATH);
+    fd1 = glfs_open(fs, "/", O_PATH);
     if (fd1 == NULL) {
         ret = -1;
         VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_open(O_PATH)", ret, out);
     }
 
-    fd2 = glfs_openat(fd1, filename, O_WRONLY);
+    fd2 = glfs_openat(fd1, filename, O_RDWR);
     if (fd2 == NULL) {
         ret = -1;
-        VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_openat(O_WRONLY)", ret, out);
+        VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_openat(O_RDWR)", ret, out);
     }
     
     ret = glfs_write(fd2, buff, strlen(buff), flags);
