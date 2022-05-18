@@ -19,8 +19,6 @@ TEST build_tester $(dirname $0)/gfapi-o-path.c -lgfapi
 
 TEST $(dirname $0)/gfapi-o-path $H0 $V0  $logdir/gfapi-o-path.log
 
-ls -lR $B0/brick1;
-
 cleanup_tester $(dirname $0)/gfapi-o-path
 
 TEST $CLI volume stop $V0

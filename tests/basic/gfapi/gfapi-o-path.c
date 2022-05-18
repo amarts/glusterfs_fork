@@ -54,13 +54,13 @@ main(int argc, char *argv[])
     ret = glfs_set_volfile_server(fs, "tcp", hostname, 24007);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_set_volfile_server", ret, out);
 
-    ret = glfs_set_logging(fs, logfile, 7);
+    ret = glfs_set_logging(fs, logfile, 9);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_set_logging", ret, out);
 
     ret = glfs_init(fs);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_init", ret, out);
 
-    fd1 = glfs_creat(fs, filename, O_CREAT, 0644);
+    fd1 = glfs_creat(fs, filename, O_CREAT | O_RDWR, 0644);
     if (fd1 == NULL) {
         ret = -1;
         VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_creat", ret, out);
@@ -82,15 +82,14 @@ main(int argc, char *argv[])
     ret = glfs_write(fd2, buff, strlen(buff), flags);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_write", ret, out);
 
+    ret = 0;
 out:
-    if (fd1 != NULL)
-        glfs_close(fd1);
     if (fd2 != NULL)
         glfs_close(fd2);
+    if (fd1 != NULL)
+        glfs_close(fd1);
     if (fs) {
-        ret = glfs_fini(fs);
-        if (ret)
-            fprintf(stderr, "glfs_fini(fs) returned %d\n", ret);
+        (void)glfs_fini(fs);
     }
 
     return ret;

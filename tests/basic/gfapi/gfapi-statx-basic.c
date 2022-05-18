@@ -177,7 +177,9 @@ out:
     if (fd1 != NULL)
         glfs_close(fd1);
     if (fs) {
-        (void)glfs_fini(fs);
+        ret = glfs_fini(fs);
+        if (ret)
+            fprintf(stderr, "glfs_fini(fs) returned %d\n", ret);
     }
 
     return ret;

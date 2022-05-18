@@ -532,6 +532,8 @@ pub_glfs_openat(struct glfs_fd *pglfd, const char *path, int flags)
     DECLARE_OLD_THIS;
     __GLFS_ENTRY_VALIDATE_FD(pglfd, invalid_fs);
 
+    GF_REF_GET(pglfd);
+
     subvol = glfs_active_subvol(pglfd->fs);
     if (!subvol) {
         ret = -1;
@@ -583,6 +585,8 @@ out:
     } else if (glfd) {
         glfd_set_state_bind(glfd);
     }
+    if (pglfd)
+        GF_REF_PUT(pglfd);
 
     glfs_subvol_done(pglfd->fs, subvol);
 
@@ -3085,6 +3089,98 @@ out:
         dict_unref(xattr_req);
 
     glfs_subvol_done(fs, subvol);
+
+    __GLFS_EXIT_FS;
+
+invalid_fs:
+    return ret;
+}
+
+GFAPI_SYMVER_PUBLIC_DEFAULT(glfs_mkdirat, 11.0)
+int
+pub_glfs_mkdirat(struct glfs_fd *glfd, const char *path, mode_t mode)
+{
+    int ret = -1;
+    xlator_t *subvol = NULL;
+    loc_t loc = {
+        0,
+    };
+    struct iatt iatt = {
+        0,
+    };
+    uuid_t gfid;
+    dict_t *xattr_req = NULL;
+    int reval = 0;
+
+    DECLARE_OLD_THIS;
+    __GLFS_ENTRY_VALIDATE_FD(glfd, invalid_fs);
+
+    subvol = glfs_active_subvol(glfd->fs);
+    if (!subvol) {
+        ret = -1;
+        errno = EIO;
+        goto out;
+    }
+
+    xattr_req = dict_new();
+    if (!xattr_req) {
+        ret = -1;
+        errno = ENOMEM;
+        goto out;
+    }
+
+    gf_uuid_generate(gfid);
+    ret = dict_set_gfuuid(xattr_req, "gfid-req", gfid, true);
+    if (ret) {
+        ret = -1;
+        errno = ENOMEM;
+        goto out;
+    }
+retry:
+    ret = glfs_resolve_fd_loc(glfd->fs, subvol, glfd, path, &loc);
+    if (ret < 0)
+        goto out;
+
+    ESTALE_RETRY(ret, errno, reval, &loc, retry);
+
+    if (loc.inode) {
+        errno = EEXIST;
+        ret = -1;
+        goto out;
+    }
+
+    if (ret == -1 && errno != ENOENT)
+        /* Any other type of error is fatal */
+        goto out;
+
+    if (ret == -1 && errno == ENOENT && !loc.parent)
+        /* The parent directory or an ancestor even
+           higher does not exist
+        */
+        goto out;
+
+    /* ret == -1 && errno == ENOENT */
+    loc.inode = inode_new(loc.parent->table);
+    if (!loc.inode) {
+        ret = -1;
+        errno = ENOMEM;
+        goto out;
+    }
+
+    ret = syncop_mkdir(subvol, &loc, mode, &iatt, xattr_req, NULL);
+    DECODE_SYNCOP_ERR(ret);
+
+    ESTALE_RETRY(ret, errno, reval, &loc, retry);
+
+    if (ret == 0)
+        ret = glfs_loc_link(&loc, &iatt);
+out:
+    loc_wipe(&loc);
+
+    if (xattr_req)
+        dict_unref(xattr_req);
+
+    glfs_subvol_done(glfd->fs, subvol);
 
     __GLFS_EXIT_FS;
 
