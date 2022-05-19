@@ -34,9 +34,13 @@ main(int argc, char *argv[])
     char *hostname = NULL;
     const char *dirname = "dir_tmp";
     const char *filename = "file_tmp";
+    const char *filename1 = "file_tmp1";
     const char *buff =
         "An opinion should be the result of thought, "
         "not a substitute for it.";
+    struct stat stbuf = {
+        0,
+    };
 
     if (argc != 4) {
         fprintf(stderr, "Invalid argument\n");
@@ -81,6 +85,14 @@ main(int argc, char *argv[])
 
     ret = glfs_write(fd2, buff, strlen(buff), flags);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_write", ret, out);
+
+    ret = glfs_fstatat(fd1, filename, &stbuf, 0);
+    VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_stat", ret, out);
+
+    if (strlen(buff) != stbuf.st_size) {
+        ret = -1;
+        VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_stat(Size mismatch)", ret, out);
+    }
 
     ret = 0;
 out:
