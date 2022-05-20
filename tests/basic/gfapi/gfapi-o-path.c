@@ -38,6 +38,10 @@ main(int argc, char *argv[])
         "An opinion should be the result of thought, "
         "not a substitute for it.";
 
+    struct stat stbuf = {
+        0,
+    };
+
     if (argc != 4) {
         fprintf(stderr, "Invalid argument\n");
         return 1;
@@ -81,6 +85,17 @@ main(int argc, char *argv[])
 
     ret = glfs_write(fd2, buff, strlen(buff), flags);
     VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_write", ret, out);
+
+    ret = glfs_fchownat(fd2, filename, 99, 99, flags);
+    VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_fchownat", ret, out);
+
+    ret = glfs_fstat(fd2, &stbuf);
+    VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_stat", ret, out);
+
+    if (99 != stbuf.st_uid || 99 != stbuf.st_gid) {
+        ret = -1;
+        VALIDATE_AND_GOTO_LABEL_ON_ERROR("glfs_fchownat(UID or GID mismatch)", ret, out);
+    }
 
     ret = 0;
 out:
