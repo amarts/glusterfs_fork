@@ -3041,14 +3041,16 @@ gf_set_volfile_server_common(cmd_args_t *cmd_args, const char *host,
     server->port = port;
 
     char *duphost = gf_strdup(host);
-    char *lastptr = rindex(duphost, ':');
-    if (lastptr) {
-        *lastptr = '\0';
-        long port_argument = strtol(lastptr + 1, NULL, 0);
-        if (!port_argument) {
-            port_argument = port;
+    if (duphost) {
+        char *lastptr = rindex(duphost, ':');
+        if (lastptr) {
+            *lastptr = '\0';
+            long port_argument = strtol(lastptr + 1, NULL, 0);
+            if (!port_argument) {
+                port_argument = port;
+            }
+            server->port = port_argument;
         }
-        server->port = port_argument;
     }
     server->volfile_server = gf_strdup(duphost);
     if (!server->volfile_server) {
@@ -3087,7 +3089,8 @@ gf_set_volfile_server_common(cmd_args_t *cmd_args, const char *host,
     ret = 0;
 out:
     if (-1 == ret) {
-        GF_FREE(duphost);
+        if (duphost)
+            GF_FREE(duphost);
         if (server) {
             GF_FREE(server->volfile_server);
             GF_FREE(server->transport);
@@ -4350,15 +4353,19 @@ gf_rebalance_thread_count(char *str, char **errmsg)
         if (count > 0 && count <= lim)
             return count;
         else {
-            if (gf_asprintf(errmsg, "number of rebalance threads should be "
-                            "in range from 1 to %d, not %d", lim, count) < 0)
+            if (gf_asprintf(errmsg,
+                            "number of rebalance threads should be "
+                            "in range from 1 to %d, not %d",
+                            lim, count) < 0)
                 *errmsg = NULL;
             return -1;
         }
     }
-    if (gf_asprintf(errmsg, "number of rebalance threads should "
+    if (gf_asprintf(errmsg,
+                    "number of rebalance threads should "
                     "be {lazy|normal|aggressive} or a number in "
-                    "range from 1 to %d, not %s", lim, str) < 0)
+                    "range from 1 to %d, not %s",
+                    lim, str) < 0)
         *errmsg = NULL;
     return -1;
 }
