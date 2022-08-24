@@ -245,7 +245,7 @@ _gf_log_eh(const char *function, const char *fmt, ...)
 #define gf_log(dom, level, fmt...)                                             \
     do {                                                                       \
         FMT_WARN(fmt);                                                         \
-        _gf_log(dom, __FILE__, __FUNCTION__, __LINE__, level, ##fmt);          \
+        _gf_msg(dom, __FILE__, __FUNCTION__, __LINE__, level, 0, 0, 0, ##fmt); \
     } while (0)
 
 #define gf_log_eh(fmt...)                                                      \

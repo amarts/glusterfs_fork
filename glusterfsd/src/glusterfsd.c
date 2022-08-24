@@ -1572,12 +1572,18 @@ volfile_init(glusterfs_ctx_t *ctx)
     if (volfile_tmp) {
         ret = glusterfs_volfile_reconfigure(fp, ctx);
         if (ret == 0) {
-            gf_log("glusterfsd-mgmt", GF_LOG_DEBUG,
-                   "No need to re-load volfile, reconfigure done");
+            gf_msg_debug("glusterfsd-mgmt", 0,
+                         "No need to re-load volfile, reconfigure done");
             memcpy(volfile_tmp->volfile_checksum, sha256_hash,
                    sizeof(volfile_tmp->volfile_checksum));
             goto out;
+        } else {
+            gf_msg("glusterfsd-mgmt", GF_LOG_INFO, 0, 0,
+                   "reconfigure failed, continuing with init");
         }
+    } else {
+        gf_msg("glusterfsd-mgmt", GF_LOG_INFO, 0, 0,
+               "volume not found, continuing with init");
     }
 
     ret = glusterfs_process_volfp(ctx, fp);
