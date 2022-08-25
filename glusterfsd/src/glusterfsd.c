@@ -1643,6 +1643,10 @@ reincarnate(int signum)
     if (ret < 0)
         gf_smsg("glusterfsd", GF_LOG_ERROR, 0, glusterfsd_msg_12, NULL);
 
+    /* Notify all xlators */
+    if (ctx->active)
+        xlator_notify(ctx->active->top, GF_EVENT_SIGHUP, NULL);
+
     return;
 }
 
