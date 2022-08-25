@@ -1603,8 +1603,6 @@ server_notify(xlator_t *this, int32_t event, void *data, ...)
         }
 
         case GF_EVENT_PARENT_UP: {
-            conf = this->private;
-
             conf->parent_up = _gf_true;
 
             default_notify(this, event, data);
@@ -1642,7 +1640,6 @@ server_notify(xlator_t *this, int32_t event, void *data, ...)
         }
 
         case GF_EVENT_CLEANUP:
-            conf = this->private;
             victim_name = gf_strdup(victim->name);
             if (!victim_name) {
                 gf_smsg(this->name, GF_LOG_ERROR, ENOMEM, PS_MSG_NO_MEMORY,
@@ -1729,6 +1726,23 @@ server_notify(xlator_t *this, int32_t event, void *data, ...)
                 }
             }
             GF_FREE(victim_name);
+            break;
+        case GF_EVENT_SIGHUP:
+            if (conf->volfile_dir) {
+                pthread_mutex_lock(&conf->mutex);
+                {
+                    list_for_each_entry(xprt, &conf->xprt_list, list)
+                    {
+                        /* TODO: optimize by sending signal to only those who
+                         * fetched data once */
+                        rpcsvc_callback_submit(conf->rpc, xprt,
+                                               &server_cbk_prog,
+                                               GF_CBK_FETCHSPEC, NULL, 0, NULL);
+                    }
+                }
+                pthread_mutex_unlock(&conf->mutex);
+            }
+            default_notify(this, event, data);
             break;
 
         default:
