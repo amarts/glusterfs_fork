@@ -1946,6 +1946,8 @@ struct volume_options server_options[] = {
      .default_value = "off",
      .description = "strict-auth-accept reject connection with out"
                     "a valid username and password."},
+    /* As we append '${volid}.vol' at the end of this path, the
+       security issue is not present */
     {.key = {"volspec-directory", "volfile-path"},
      .type = GF_OPTION_TYPE_PATH,
      .default_value = NULL},
